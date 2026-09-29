@@ -1,0 +1,16 @@
+.venv/
+venv/
+env/
+__pycache__/
+**/__pycache__/
+*.pyc
+.git/
+.github/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+tests/
+deploy/
+.env
+.env.local
+data/processed/

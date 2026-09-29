@@ -2,99 +2,124 @@
 
 **Ask natural-language questions about your documents and get accurate, source-cited answers.**
 
-AskDocs is a production-grade **RAG** (Retrieval-Augmented Generation) service:
-you give it documents, and it answers questions using *only* what's in those
-documents — quoting its sources so answers are grounded and trustworthy.
+AskDocs is a small but production-shaped **RAG** (Retrieval-Augmented Generation)
+service. You give it documents; it answers questions using *only* what's in them,
+citing its sources. It's also a hands-on **LLMOps** reference: containerized,
+orchestrated, observable, and CI/CD-ready.
 
-This repo is also a hands-on **LLMOps** learning project: we build the app and
-take it all the way to a real deployment — Docker, Kubernetes, CI/CD, and
-observability — one step at a time.
-
----
-
-## How it works (the 10-second version)
-
-```
-Your question ──► find the most relevant chunks of your docs ──► an LLM writes
-                  (retrieval)                                     a grounded,
-                                                                  cited answer
-                                                                  (generation)
-```
-
-- **Embeddings** turn text into numbers (vectors) so we can measure "similarity".
-- **Qdrant** (a vector database) stores those vectors and finds the closest matches.
-- **The LLM** (Groq or NVIDIA NIM) writes the final answer from the retrieved text.
+> **Free by default:** runs with **no API keys and no external services** —
+> in-process vector store, local embeddings option, and a mock generator. Flip
+> each piece to its "real" implementation with one environment variable.
 
 ---
 
-## Planned project structure
+## How it works
 
-> This is a **rough map** — folders will appear as we build each part.
-> Nothing here is final yet.
+```
+INGESTION (once):   data/corpus ─► chunk ─► embed ─► store in Qdrant
+QUERY (each ask):   question ─► embed ─► search Qdrant ─► LLM writes a cited answer
+```
 
-```text
-askdocs/
-├── README.md                 # you are here — the project map
-├── pyproject.toml            # Python dependencies & project metadata
-├── .env.example              # sample configuration (safe to commit — no real secrets)
-├── .gitignore                # files git should ignore
-├── Makefile                  # short commands for common tasks
-│
-├── app/                      # ── the application code ──
-│   ├── main.py               # FastAPI entrypoint (starts the web server)
-│   ├── config.py             # settings loaded from environment variables
-│   ├── api/                  # HTTP endpoints  (/query, /ingest, /health ...)
-│   ├── rag/                  # the RAG brain
-│   │   ├── embeddings.py     #   text ─► vectors
-│   │   ├── vectorstore.py    #   talks to Qdrant
-│   │   ├── retriever.py      #   finds the most relevant chunks
-│   │   └── generator.py      #   asks the LLM to write the answer
-│   ├── llm/                  # LLM provider adapters (Groq / NVIDIA NIM)
-│   └── core/                 # logging, metrics, health checks
-│
-├── data/
-│   └── corpus/               # the documents AskDocs will answer from
-│
-├── tests/                    # automated tests
-│
-├── docker/
-│   └── Dockerfile            # recipe to package the app into a container
-├── docker-compose.yml        # run the app + Qdrant together locally
-│
-├── deploy/
-│   ├── k8s/                  # Kubernetes manifests (raw YAML)
-│   └── helm/                 # Helm chart (packaged, configurable K8s)
-│
-└── .github/
-    └── workflows/            # CI/CD pipelines (build, test, ship automatically)
+| Concern       | Choice                                               |
+|---------------|------------------------------------------------------|
+| API           | FastAPI                                              |
+| Embeddings    | `fastembed` (local, no key) or `hash` (offline/tests) |
+| Vector DB     | Qdrant (in-process or server)                       |
+| LLM           | `mock` (keyless) or OpenAI-compatible **Groq / NVIDIA NIM** |
+| Packaging     | Docker (multi-stage, non-root)                      |
+| Orchestration | Kubernetes + Helm                                   |
+| CI/CD         | GitHub Actions → image on ghcr.io                   |
+| Observability | JSON logs, Prometheus `/metrics`, `/health` + `/ready` |
+
+---
+
+## Quickstart (local, no keys)
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+
+# run it
+uvicorn app.main:app --reload      # auto-ingests the corpus on startup
+
+# in another terminal
+curl localhost:8000/health
+curl -X POST localhost:8000/query -H 'content-type: application/json' \
+     -d '{"question":"What are Kubernetes health probes?"}'
+```
+
+Interactive docs: <http://localhost:8000/docs>
+
+## Run with Docker (app + Qdrant)
+
+```bash
+docker compose up --build
+curl localhost:8000/query -X POST -H 'content-type: application/json' \
+     -d '{"question":"How does CI/CD work?"}'
+```
+
+## Deploy to Kubernetes
+
+```bash
+kubectl apply -k deploy/k8s          # raw manifests
+# or
+helm upgrade --install askdocs deploy/helm/askdocs -n askdocs --create-namespace
 ```
 
 ---
 
-## Roadmap
+## Endpoints
 
-- [x] **0. Orientation** — what LLMOps & RAG are
-- [x] **1. Project home** — repo created
-- [ ] **2. The app** — a tiny RAG Q&A API
-- [ ] **3. Config & secrets** — wire in Groq / NIM safely
-- [ ] **4. Containers** — Dockerfile
-- [ ] **5. Local run** — docker-compose (app + Qdrant)
-- [ ] **6. Observability** — health checks, metrics, logs
-- [ ] **7. CI/CD** — GitHub Actions → image on ghcr.io
-- [ ] **8. Orchestration** — Kubernetes + Helm
-- [ ] **9. Deploy** — a live public URL
-- [ ] **10. Recap** — the full LLMOps picture
+| Method | Path       | Purpose                                  |
+|--------|------------|------------------------------------------|
+| GET    | `/health`  | liveness (used by K8s livenessProbe)     |
+| GET    | `/ready`   | readiness + indexed chunk count          |
+| POST   | `/ingest`  | (re)build the index from the corpus      |
+| POST   | `/query`   | `{"question": "..."}` → answer + sources |
+| GET    | `/metrics` | Prometheus metrics                       |
+| GET    | `/docs`    | Swagger UI                               |
+
+## Using a real LLM (Groq / NVIDIA NIM)
+
+Both are OpenAI-compatible — only the URL, model, and key change:
+
+```bash
+export ASKDOCS_LLM_PROVIDER=openai
+# Groq
+export ASKDOCS_LLM_BASE_URL=https://api.groq.com/openai/v1
+export ASKDOCS_LLM_MODEL=llama-3.3-70b-versatile
+export ASKDOCS_LLM_API_KEY=your-groq-key
+```
+
+See `.env.example` for all settings.
 
 ---
 
-## Tech stack
+## Project layout
 
-| Concern      | Choice                                  |
-|--------------|-----------------------------------------|
-| API          | FastAPI (Python)                        |
-| Embeddings   | fastembed (local, free, no API key)     |
-| Vector DB    | Qdrant                                   |
-| LLM          | Groq / NVIDIA NIM (free API tiers)      |
-| Packaging    | Docker                                   |
-| Orchestration| Kubernetes + Helm                        |
-| CI/CD        | GitHub Actions                           |
+```
+app/
+├── api/          HTTP endpoints (/health, /ready, /ingest, /query)
+├── ingestion/    load + chunk documents
+├── embeddings/   text → vectors (fastembed / hash)
+├── vectorstore/  Qdrant client (store + search)
+├── retrieval/    find relevant chunks for a question
+├── llm/          answer generation (mock / Groq / NIM)
+├── core/         logging + metrics
+├── config.py     settings from environment
+├── service.py    orchestrator (ingest + answer)
+└── main.py       FastAPI entrypoint
+data/corpus/      the knowledge base
+deploy/k8s/       Kubernetes manifests
+deploy/helm/      Helm chart
+docker/           Dockerfile
+tests/            end-to-end tests
+```
+
+## Development
+
+```bash
+make test     # run tests
+make lint     # ruff
+make run      # local server
+```

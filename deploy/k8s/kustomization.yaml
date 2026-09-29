@@ -1,0 +1,11 @@
+# Apply everything with:  kubectl apply -k deploy/k8s
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: askdocs
+resources:
+  - namespace.yaml
+  - qdrant.yaml
+  - configmap.yaml
+  - deployment.yaml
+  - service.yaml
+  - hpa.yaml
