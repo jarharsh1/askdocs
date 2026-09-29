@@ -1,0 +1,25 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ---- Virtual environments (machine-specific, never commit) ----
+.venv/
+venv/
+env/
+
+# ---- Secrets / local config ----
+.env
+.env.local
+
+# ---- Generated data (regenerated from data/corpus/, so not committed) ----
+data/processed/*
+!data/processed/.gitkeep
+
+# ---- OS / editor cruft ----
+.DS_Store
+.idea/
+.vscode/
