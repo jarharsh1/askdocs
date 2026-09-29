@@ -1,0 +1,6 @@
+apiVersion: v2
+name: askdocs
+description: AskDocs — a RAG document Q&A service (FastAPI + Qdrant + pluggable LLM)
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
