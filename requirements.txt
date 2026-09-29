@@ -1,6 +1,9 @@
 # AskDocs runtime dependencies.
-# (We'll pin exact versions and move to a proper setup later — for now,
-#  just what we need to run the API.)
 
-fastapi        # web framework — defines the API and endpoints
-uvicorn        # ASGI server — actually runs the app and serves requests
+fastapi                 # web framework — defines the API and endpoints
+uvicorn[standard]       # ASGI server — runs the app and serves requests
+pydantic-settings       # 12-factor config from environment variables
+qdrant-client           # vector database client (in-process or server mode)
+fastembed               # local, keyless text embeddings (real semantic search)
+openai                  # client for OpenAI-compatible LLMs (Groq / NVIDIA NIM)
+prometheus-client       # /metrics for monitoring
