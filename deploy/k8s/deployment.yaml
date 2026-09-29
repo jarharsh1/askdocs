@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: askdocs
+  namespace: askdocs
+  labels:
+    app: askdocs
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: askdocs
+  template:
+    metadata:
+      labels:
+        app: askdocs
+    spec:
+      containers:
+        - name: askdocs
+          image: ghcr.io/jarharsh1/askdocs:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: askdocs-config
+            - secretRef:
+                name: askdocs-secrets
+                optional: true          # not needed with the default mock LLM
+          livenessProbe:                 # "is it alive?" -> restart if failing
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 20
+            periodSeconds: 15
+          readinessProbe:                # "ready for traffic?" -> pull from LB if failing
+            httpGet:
+              path: /ready
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "512Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"
