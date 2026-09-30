@@ -5,6 +5,7 @@ public/. The RAG service is built lazily, so the same app runs under uvicorn,
 in Docker/Kubernetes, and as a Vercel serverless function.
 """
 
+import threading
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Response
@@ -24,13 +25,20 @@ log = get_logger("askdocs")
 PUBLIC_DIR = PROJECT_ROOT / "public"
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
+def _warm_up(app: FastAPI) -> None:
     try:
-        service = get_service(app)  # warm up: build the index before traffic
+        service = get_service(app)
         log.info("startup", extra={"extra_fields": service.info()})
     except Exception:
-        log.exception("startup warm-up failed; will retry on the first request")
+        log.exception("warm-up failed; will retry on the first request")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Build the index in the background: /health (liveness) answers immediately,
+    # even while a model downloads; /ready (readiness) turns 200 once it's done.
+    app.state.warmup = threading.Thread(target=_warm_up, args=(app,), daemon=True)
+    app.state.warmup.start()
     yield
     log.info("shutdown")
 

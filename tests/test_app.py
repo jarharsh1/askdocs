@@ -10,7 +10,8 @@ from app.main import app
 
 @pytest.fixture(scope="module")
 def client():
-    with TestClient(app) as c:  # runs startup, which builds the index
+    with TestClient(app) as c:  # startup warms the index up in the background
+        c.app.state.warmup.join(timeout=60)
         yield c
 
 
@@ -18,6 +19,17 @@ def test_health(client):
     r = client.get("/health")
     assert r.status_code == 200
     assert r.json()["status"] == "ok"
+
+
+def test_ready_is_503_while_warming_up(client, monkeypatch):
+    class StillWarming:
+        def is_alive(self):
+            return True
+
+    monkeypatch.setattr(client.app.state, "warmup", StillWarming())
+    r = client.get("/ready")
+    assert r.status_code == 503 and r.json()["status"] == "warming_up"
+    assert client.get("/health").status_code == 200  # liveness is unaffected
 
 
 def test_ready_reports_index(client):

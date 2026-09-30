@@ -2,10 +2,10 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
-from app.api.deps import service_dependency
+from app.api.deps import get_service, service_dependency
 from app.api.schemas import (
     DocumentsResponse,
     IngestResponse,
@@ -26,10 +26,14 @@ def health() -> dict:
 
 
 @router.get("/ready", tags=["ops"])
-def ready(service: Service):
-    """Readiness: can we answer questions? (Kubernetes readinessProbe.)"""
+def ready(request: Request):
+    """Readiness: can we answer questions? (Kubernetes readinessProbe.)
+    Returns 503 immediately while the startup warm-up is still running."""
+    warmup = getattr(request.app.state, "warmup", None)
+    if warmup is not None and warmup.is_alive():
+        return JSONResponse(status_code=503, content={"status": "warming_up"})
     try:
-        chunks = service.store.count()
+        chunks = get_service(request.app).store.count()
     except Exception as exc:  # pragma: no cover - defensive
         return JSONResponse(status_code=503, content={"status": "not_ready", "error": str(exc)})
     if chunks == 0:
