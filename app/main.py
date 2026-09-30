@@ -1,45 +1,55 @@
-"""AskDocs API — application entrypoint.
+"""AskDocs — application entrypoint.
 
-Wires the service into FastAPI, exposes the routes and Prometheus /metrics,
-and auto-ingests the corpus on startup if the index is empty.
+Serves the JSON API, Prometheus /metrics and (when present) the web UI in
+public/. The RAG service is built lazily, so the same app runs under uvicorn,
+in Docker/Kubernetes, and as a Vercel serverless function.
 """
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
-from prometheus_client import make_asgi_app
+from fastapi import FastAPI, Response
+from fastapi.staticfiles import StaticFiles
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
+from app import __version__
+from app.api.deps import get_service
 from app.api.routes import router
-from app.config import get_settings
+from app.config import PROJECT_ROOT, get_settings
 from app.core.logging import configure_logging, get_logger
-from app.service import AskDocsService
 
 settings = get_settings()
 configure_logging(settings.log_level)
 log = get_logger("askdocs")
 
+PUBLIC_DIR = PROJECT_ROOT / "public"
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    log.info("startup", extra={"extra_fields": {
-        "embedding_provider": settings.embedding_provider,
-        "llm_provider": settings.llm_provider,
-    }})
-    app.state.service = AskDocsService(settings)
     try:
-        if app.state.service.store.count() == 0:
-            app.state.service.ingest()
-    except Exception as exc:  # pragma: no cover - defensive
-        log.error("startup ingest failed", extra={"extra_fields": {"error": str(exc)}})
+        service = get_service(app)  # warm up: build the index before traffic
+        log.info("startup", extra={"extra_fields": service.info()})
+    except Exception:
+        log.exception("startup warm-up failed; will retry on the first request")
     yield
     log.info("shutdown")
 
 
-app = FastAPI(title="AskDocs", version="0.1.0", lifespan=lifespan)
+app = FastAPI(
+    title="AskDocs",
+    version=__version__,
+    description="Ask questions about your documents and get source-cited answers (RAG).",
+    lifespan=lifespan,
+)
 app.include_router(router)
-app.mount("/metrics", make_asgi_app())
 
 
-@app.get("/", tags=["ops"])
-def root() -> dict:
-    return {"service": "askdocs", "docs": "/docs", "health": "/health"}
+@app.get("/metrics", include_in_schema=False)
+def metrics() -> Response:
+    """Prometheus metrics (an explicit route, so it works next to the UI mount)."""
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+
+if PUBLIC_DIR.is_dir():
+    # The web UI. Mounted last so every API route above takes precedence.
+    app.mount("/", StaticFiles(directory=PUBLIC_DIR, html=True), name="ui")

@@ -1,35 +1,61 @@
-"""API routes. The service is stored on app.state and shared across requests."""
+"""API routes. The service is shared across requests via a lazy dependency."""
 
-from fastapi import APIRouter, Request
+from typing import Annotated
 
-from app.api.schemas import IngestResponse, QueryRequest, QueryResponse
+from fastapi import APIRouter, Depends
+from fastapi.responses import JSONResponse
+
+from app.api.deps import service_dependency
+from app.api.schemas import (
+    DocumentsResponse,
+    IngestResponse,
+    InfoResponse,
+    QueryRequest,
+    QueryResponse,
+)
+from app.service import AskDocsService
 
 router = APIRouter()
+Service = Annotated[AskDocsService, Depends(service_dependency)]
 
 
 @router.get("/health", tags=["ops"])
 def health() -> dict:
-    """Liveness: is the process up? (Used by Kubernetes livenessProbe.)"""
+    """Liveness: is the process up? (Kubernetes livenessProbe.) Never does heavy work."""
     return {"status": "ok", "service": "askdocs"}
 
 
 @router.get("/ready", tags=["ops"])
-def ready(request: Request) -> dict:
-    """Readiness: is the app ready to serve? (Used by readinessProbe.)"""
-    service = request.app.state.service
+def ready(service: Service):
+    """Readiness: can we answer questions? (Kubernetes readinessProbe.)"""
     try:
-        return {"status": "ready", "indexed_chunks": service.store.count()}
+        chunks = service.store.count()
     except Exception as exc:  # pragma: no cover - defensive
-        return {"status": "not_ready", "error": str(exc)}
+        return JSONResponse(status_code=503, content={"status": "not_ready", "error": str(exc)})
+    if chunks == 0:
+        return JSONResponse(status_code=503, content={"status": "not_ready", "indexed_chunks": 0})
+    return {"status": "ready", "indexed_chunks": chunks}
+
+
+@router.get("/info", response_model=InfoResponse, tags=["ops"])
+def info(service: Service) -> dict:
+    """Which providers are active and how big the index is (no secrets)."""
+    return service.info()
+
+
+@router.get("/documents", response_model=DocumentsResponse, tags=["rag"])
+def documents(service: Service) -> dict:
+    """The knowledge base: every document with its sections."""
+    return {"documents": service.documents()}
 
 
 @router.post("/ingest", response_model=IngestResponse, tags=["rag"])
-def ingest(request: Request) -> dict:
+def ingest(service: Service) -> dict:
     """(Re)build the index from the corpus."""
-    return request.app.state.service.ingest()
+    return service.ingest()
 
 
 @router.post("/query", response_model=QueryResponse, tags=["rag"])
-def query(req: QueryRequest, request: Request) -> dict:
-    """Answer a question using only the indexed documents, with sources."""
-    return request.app.state.service.answer(req.question, req.top_k)
+def query(req: QueryRequest, service: Service) -> dict:
+    """Answer a question using only the indexed documents, with cited sources."""
+    return service.answer(req.question, req.top_k)
