@@ -41,7 +41,7 @@ class Settings(BaseSettings):
     embedding_provider: str = "auto"
     embedding_model: str = "BAAI/bge-small-en-v1.5"
     embedding_dim: int = 384          # fastembed model dimension
-    hash_embedding_dim: int = 1024    # hash embedder dimension
+    hash_embedding_dim: int = 4096    # hash embedder dimension (fewer collisions)
 
     # --- vector store (Qdrant) ---
     # If qdrant_url is set, connect to a real server; else use in-process mode.

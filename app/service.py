@@ -58,10 +58,21 @@ class AskDocsService:
         chunks = build_chunks(docs, self.settings.chunk_size, self.settings.chunk_overlap)
         return docs, chunks
 
-    def _index(self, chunks: list[dict]) -> None:
-        start = time.perf_counter()
+    @staticmethod
+    def _embedding_texts(chunks: list[dict]) -> list[str]:
         # Embed the section heading with the body so headings help retrieval.
-        texts = [f"{c['title']}\n{c['section']}\n{c['text']}" for c in chunks]
+        return [f"{c['title']}\n{c['section']}\n{c['text']}" for c in chunks]
+
+    def _prepare(self) -> tuple[list[dict], list[str]]:
+        """Load + chunk the corpus and let the embedder learn corpus statistics."""
+        docs, chunks = self._load_corpus()
+        self._documents = summarize_documents(docs, chunks)
+        texts = self._embedding_texts(chunks)
+        self.embedder.fit(texts)
+        return chunks, texts
+
+    def _index(self, chunks: list[dict], texts: list[str]) -> None:
+        start = time.perf_counter()
         vectors = self.embedder.embed(texts) if texts else []
         self.store.replace_all(vectors, chunks)
         metrics.INGESTED_CHUNKS.inc(len(chunks))
@@ -78,17 +89,15 @@ class AskDocsService:
         """Load the corpus overview, and build the index if it's empty
         (a fresh process, a new serverless instance, an empty Qdrant)."""
         with self._ingest_lock:
-            docs, chunks = self._load_corpus()
-            self._documents = summarize_documents(docs, chunks)
+            chunks, texts = self._prepare()
             if chunks and self.store.count() == 0:
-                self._index(chunks)
+                self._index(chunks, texts)
 
     def ingest(self) -> dict:
         """(Re)build the index from the corpus."""
         with self._ingest_lock:
-            docs, chunks = self._load_corpus()
-            self._documents = summarize_documents(docs, chunks)
-            self._index(chunks)
+            chunks, texts = self._prepare()
+            self._index(chunks, texts)
         return {
             "ingested_chunks": len(chunks),
             "sources": len({c["source"] for c in chunks}),

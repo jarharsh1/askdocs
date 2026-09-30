@@ -12,5 +12,8 @@ class Embedder(ABC):
     def embed(self, texts: list[str]) -> list[list[float]]:
         """Embed a batch of texts."""
 
+    def fit(self, texts: list[str]) -> None:
+        """Optionally learn corpus statistics before indexing (no-op by default)."""
+
     def embed_one(self, text: str) -> list[float]:
         return self.embed([text])[0]
