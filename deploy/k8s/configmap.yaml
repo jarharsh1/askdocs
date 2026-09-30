@@ -6,6 +6,6 @@ metadata:
 data:
   ASKDOCS_QDRANT_URL: "http://qdrant:6333"
   ASKDOCS_EMBEDDING_PROVIDER: "fastembed"
-  ASKDOCS_LLM_PROVIDER: "mock"
+  ASKDOCS_LLM_PROVIDER: "auto"   # Groq/NIM if a key is in the Secret
   ASKDOCS_TOP_K: "4"
   ASKDOCS_LOG_LEVEL: "INFO"

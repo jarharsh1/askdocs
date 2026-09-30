@@ -1,0 +1,13 @@
+# Not needed by the Vercel deployment — keeps uploads and the function bundle small.
+.venv/
+venv/
+**/__pycache__/
+.pytest_cache/
+.ruff_cache/
+tests/
+deploy/
+docker/
+docs/
+.github/
+data/processed/
+data/eval/

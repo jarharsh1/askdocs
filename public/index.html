@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>AskDocs · Source-cited answers from your docs</title>
+  <meta name="description" content="Ask questions about the knowledge base and get grounded answers with citations. A RAG demo built with FastAPI and Qdrant." />
+  <meta name="theme-color" content="#f6f6f3" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0e0f11" media="(prefers-color-scheme: dark)" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script>
+    // Apply a saved theme before first paint (no flash).
+    try {
+      var saved = localStorage.getItem('askdocs-theme');
+      if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved;
+    } catch (e) {}
+  </script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#question">Skip to the question box</a>
+
+  <div class="app">
+    <aside class="sidebar" id="sidebar" aria-label="Knowledge base">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+          <rect width="64" height="64" rx="15" fill="var(--accent)" />
+          <path d="M21 15h16l9 9v24a3 3 0 0 1-3 3H21a3 3 0 0 1-3-3V18a3 3 0 0 1 3-3z" fill="#fff" />
+          <circle cx="31" cy="35" r="6.5" fill="none" stroke="var(--accent)" stroke-width="3.2" />
+          <path d="M36 40l5 5" stroke="var(--accent)" stroke-width="3.2" stroke-linecap="round" />
+        </svg>
+        <div class="brand-text">
+          <span class="brand-name">AskDocs</span>
+          <span class="brand-tag">Answers with sources</span>
+        </div>
+        <button class="icon-btn only-mobile" id="close-sidebar" type="button" aria-label="Close panel">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </div>
+
+      <section class="panel">
+        <h2 class="panel-title">Knowledge base</h2>
+        <p class="panel-sub" id="kb-summary">Loading documents…</p>
+        <div class="doc-list" id="doc-list"></div>
+      </section>
+
+      <section class="panel">
+        <h2 class="panel-title">How it works</h2>
+        <ol class="flow">
+          <li><span class="flow-step">Ingest</span><span class="flow-val" id="flow-ingest">Docs split into sections</span></li>
+          <li><span class="flow-step">Embed</span><span class="flow-val" id="flow-embed">Text turned into vectors</span></li>
+          <li><span class="flow-step">Retrieve</span><span class="flow-val" id="flow-store">Nearest sections from Qdrant</span></li>
+          <li><span class="flow-step">Generate</span><span class="flow-val" id="flow-llm">Answer from those sections only</span></li>
+        </ol>
+      </section>
+
+      <footer class="sidebar-foot">
+        <a href="/docs" target="_blank" rel="noopener">API docs</a>
+        <a href="/metrics" target="_blank" rel="noopener">Metrics</a>
+        <span class="runtime" id="runtime"></span>
+      </footer>
+    </aside>
+    <div class="scrim" id="scrim" hidden></div>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-btn only-mobile" id="open-sidebar" type="button" aria-label="Show knowledge base">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+        </button>
+        <span class="topbar-brand only-mobile">AskDocs</span>
+        <div class="status" id="status" data-state="warming" role="status">
+          <span class="dot" aria-hidden="true"></span><span class="status-label"><span id="status-text">Connecting…</span><span class="status-extra" id="status-extra"></span></span>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn-ghost" id="new-chat" type="button" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+            <span>New chat</span>
+          </button>
+          <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle dark mode">
+            <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="thread" id="thread" aria-live="polite">
+        <section class="empty" id="empty">
+          <h1>Ask the docs.</h1>
+          <p class="lede">Answers come only from the knowledge base, and every claim links back to the passage it came from.</p>
+          <div class="suggestions" id="suggestions"></div>
+        </section>
+      </div>
+
+      <div class="composer-wrap">
+        <form class="composer" id="composer" autocomplete="off">
+          <label class="sr-only" for="question">Your question</label>
+          <textarea id="question" rows="1" maxlength="500" placeholder="Ask a question about the docs…"></textarea>
+          <button type="submit" class="send" id="send" aria-label="Ask" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
+          </button>
+        </form>
+        <p class="composer-hint"><kbd>Enter</kbd> to ask · <kbd>Shift</kbd> + <kbd>Enter</kbd> for a new line<span id="char-count"></span></p>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

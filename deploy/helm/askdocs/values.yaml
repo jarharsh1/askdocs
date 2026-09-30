@@ -12,11 +12,12 @@ service:
 # Non-secret config injected as a ConfigMap.
 config:
   ASKDOCS_EMBEDDING_PROVIDER: fastembed
-  ASKDOCS_LLM_PROVIDER: mock
+  ASKDOCS_LLM_PROVIDER: auto   # uses the key below when set, else keyless
   ASKDOCS_TOP_K: "4"
   ASKDOCS_LOG_LEVEL: INFO
 
-# Secret config. Leave apiKey empty to run with the keyless mock LLM.
+# Secret config: a Groq API key (for NVIDIA NIM also set
+# config.ASKDOCS_LLM_PROVIDER: nim). Leave empty to run keyless.
 llm:
   apiKey: ""
 

@@ -19,6 +19,9 @@ env/
 data/processed/*
 !data/processed/.gitkeep
 
+# ---- Vercel CLI ----
+.vercel/
+
 # ---- OS / editor cruft ----
 .DS_Store
 .idea/

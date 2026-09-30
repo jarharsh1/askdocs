@@ -1,9 +1,9 @@
-.PHONY: install run test lint fmt compose-up compose-down docker-build k8s-apply k8s-delete helm-install helm-uninstall ingest query
+.PHONY: install run test lint fmt bundle-size compose-up compose-down docker-build k8s-apply k8s-delete helm-install helm-uninstall ingest query
 
 install:  ## create venv and install dev dependencies
 	python -m venv .venv && . .venv/bin/activate && pip install -r requirements-dev.txt
 
-run:  ## run the API locally with autoreload
+run:  ## run the API + web UI locally (http://localhost:8000)
 	uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
 test:  ## run the test suite
@@ -14,6 +14,9 @@ lint:  ## lint with ruff
 
 fmt:  ## format with ruff
 	ruff format .
+
+bundle-size:  ## size of the Vercel serverless bundle (limit 250 MB)
+	rm -rf /tmp/askdocs-bundle && pip install -q --target /tmp/askdocs-bundle -r requirements.txt && du -sh /tmp/askdocs-bundle
 
 compose-up:  ## run app + qdrant with docker compose
 	docker compose up --build

@@ -3,9 +3,9 @@ AskDocs is deployed as release "{{ .Release.Name }}".
 1. Port-forward the service:
    kubectl port-forward svc/{{ include "askdocs.name" . }} 8000:{{ .Values.service.port }}
 
-2. Check health and ask a question:
+2. Open http://localhost:8000 for the web UI, or use the API:
    curl localhost:8000/health
    curl -X POST localhost:8000/query -H 'content-type: application/json' \
         -d '{"question":"What is RAG?"}'
 
-LLM provider: {{ .Values.config.ASKDOCS_LLM_PROVIDER }} (set llm.apiKey to use a real one).
+LLM: {{ if .Values.llm.apiKey }}generated answers (key configured){{ else }}keyless mode (set llm.apiKey for generated answers){{ end }}.

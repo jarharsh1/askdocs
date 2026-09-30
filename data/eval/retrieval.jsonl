@@ -1,0 +1,18 @@
+{"question": "How does Kubernetes decide whether to restart a container?", "source": "kubernetes.md", "section": "Health probes"}
+{"question": "What is the difference between an image and a container?", "source": "docker.md", "section": "Images vs containers"}
+{"question": "Why does counting tokens matter for LLM apps?", "source": "observability.md", "section": "Cost & token tracking (LLMOps-specific)"}
+{"question": "Where can CI push the built Docker image for free?", "source": "cicd.md", "section": "Container registries"}
+{"question": "What do the letters in RAG stand for?", "source": "rag.md", "section": "The three letters"}
+{"question": "Why is the first request to a serverless function slow?", "source": "serverless.md", "section": "Cold starts"}
+{"question": "Which base URL does NVIDIA NIM use?", "source": "askdocs.md", "section": "Provider endpoints"}
+{"question": "What does a Kubernetes Deployment do?", "source": "kubernetes.md", "section": "Core objects"}
+{"question": "Why should logs be structured as JSON?", "source": "observability.md", "section": "Logs"}
+{"question": "What should happen when the LLM provider is down?", "source": "llmops.md", "section": "Key practices"}
+{"question": "Where should API keys be stored?", "source": "llmops.md", "section": "Secrets"}
+{"question": "What are good practices for writing a Dockerfile?", "source": "docker.md", "section": "Dockerfile"}
+{"question": "How big can a Python function be on Vercel?", "source": "serverless.md", "section": "Bundle size limits"}
+{"question": "What is hybrid search?", "source": "rag.md", "section": "Retrieval strategies"}
+{"question": "What does continuous integration mean?", "source": "cicd.md", "section": "Definitions"}
+{"question": "How are documents split into chunks?", "source": "askdocs.md", "section": "How documents are chunked"}
+{"question": "What happens to in-memory data when a serverless instance goes away?", "source": "serverless.md", "section": "Stateless instances"}
+{"question": "What are the steps of the LLMOps lifecycle?", "source": "llmops.md", "section": "The lifecycle"}

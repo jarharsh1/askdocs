@@ -4,10 +4,10 @@
 FROM python:3.12-slim AS builder
 ENV PIP_NO_CACHE_DIR=1
 WORKDIR /app
-COPY requirements.txt .
+COPY requirements.txt requirements-server.txt ./
 RUN python -m venv /opt/venv \
     && /opt/venv/bin/pip install --upgrade pip \
-    && /opt/venv/bin/pip install -r requirements.txt
+    && /opt/venv/bin/pip install -r requirements-server.txt
 
 # ---- Stage 2: slim runtime image ----
 FROM python:3.12-slim AS runtime
@@ -16,10 +16,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PATH="/opt/venv/bin:$PATH"
 WORKDIR /app
 
-# copy the prebuilt venv, then the app code and corpus
+# copy the prebuilt venv, then the app code, corpus and web UI
 COPY --from=builder /opt/venv /opt/venv
 COPY app ./app
-COPY data ./data
+COPY data/corpus ./data/corpus
+COPY public ./public
 
 # run as a non-root user for security
 RUN useradd --create-home appuser && chown -R appuser:appuser /app
