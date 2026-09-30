@@ -3,4 +3,4 @@
 pytest        # test runner
 httpx         # used by FastAPI's TestClient
 ruff          # linter + formatter
-pyyaml        # validate k8s manifests in tests/tooling
+pyyaml        # tests validate the Kubernetes manifests

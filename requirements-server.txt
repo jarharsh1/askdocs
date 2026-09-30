@@ -1,0 +1,6 @@
+# Containers (Docker / Kubernetes): the slim runtime plus a production-grade
+# server and real local embeddings. Too heavy for a serverless bundle.
+-r requirements.txt
+
+uvicorn[standard]==0.54.0   # uvloop + httptools for performance
+fastembed==0.8.1            # local ONNX embeddings (downloads a ~70 MB model once)

@@ -1,9 +1,10 @@
-# AskDocs runtime dependencies.
+# Runtime dependencies — pinned, and kept slim so the app fits a serverless
+# bundle (Vercel caps Python functions at 250 MB; this set is ~150 MB).
+# Container-only extras (real local embeddings) live in requirements-server.txt.
 
-fastapi                 # web framework — defines the API and endpoints
-uvicorn[standard]       # ASGI server — runs the app and serves requests
-pydantic-settings       # 12-factor config from environment variables
-qdrant-client           # vector database client (in-process or server mode)
-fastembed               # local, keyless text embeddings (real semantic search)
-openai                  # client for OpenAI-compatible LLMs (Groq / NVIDIA NIM)
-prometheus-client       # /metrics for monitoring
+fastapi==0.142.1            # web framework — the API and endpoints
+uvicorn==0.54.0             # ASGI server for local runs
+pydantic-settings==2.15.0   # 12-factor config from environment variables
+qdrant-client==1.19.1       # vector database (in-process or server mode)
+openai==3.22.1              # client for OpenAI-compatible LLMs (Groq / NVIDIA NIM)
+prometheus-client==0.26.0   # /metrics for monitoring

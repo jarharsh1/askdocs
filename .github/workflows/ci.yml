@@ -33,6 +33,23 @@ jobs:
           ASKDOCS_QDRANT_LOCATION: ":memory:"
         run: pytest -q
 
+  serverless-bundle:
+    # Vercel caps a Python function at 250 MB: fail early if dependencies grow too big.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check the Vercel function size budget
+        run: |
+          pip install --quiet --target /tmp/bundle -r requirements.txt
+          size=$(du -sm /tmp/bundle | cut -f1)
+          echo "Serverless bundle: ${size} MB (budget 200 MB, Vercel limit 250 MB)"
+          test "$size" -lt 200
+
   docker:
     needs: lint-test
     runs-on: ubuntu-latest
