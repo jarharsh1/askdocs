@@ -4,7 +4,9 @@ from abc import ABC, abstractmethod
 
 
 class Embedder(ABC):
-    dim: int
+    provider: str   # short name, e.g. "hash" or "fastembed"
+    model: str      # human-readable model description
+    dim: int        # vector length
 
     @abstractmethod
     def embed(self, texts: list[str]) -> list[list[float]]:

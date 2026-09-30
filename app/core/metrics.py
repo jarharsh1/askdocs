@@ -12,3 +12,7 @@ TOKENS = Counter(
 QUERY_LATENCY = Histogram(
     "askdocs_query_latency_seconds", "End-to-end latency of a /query request"
 )
+LLM_FALLBACKS = Counter(
+    "askdocs_llm_fallbacks_total",
+    "Answers served by the extractive fallback because the LLM provider failed",
+)
