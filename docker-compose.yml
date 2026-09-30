@@ -1,6 +1,7 @@
 # Run AskDocs + Qdrant together locally.
 #   docker compose up --build
-# Then: curl localhost:8000/health
+# Then open http://localhost:8000 (web UI) — API docs at /docs.
+# For generated answers: export GROQ_API_KEY=... (or NVIDIA_API_KEY) first.
 
 services:
   qdrant:
@@ -20,12 +21,9 @@ services:
     environment:
       ASKDOCS_QDRANT_URL: "http://qdrant:6333"
       ASKDOCS_EMBEDDING_PROVIDER: "fastembed"
-      ASKDOCS_LLM_PROVIDER: "mock"
-      # --- To use a real LLM (Groq / NVIDIA NIM), uncomment and set a key: ---
-      # ASKDOCS_LLM_PROVIDER: "openai"
-      # ASKDOCS_LLM_BASE_URL: "https://api.groq.com/openai/v1"
-      # ASKDOCS_LLM_MODEL: "llama-3.3-70b-versatile"
-      # ASKDOCS_LLM_API_KEY: "${GROQ_API_KEY}"
+      ASKDOCS_LLM_PROVIDER: "auto"    # Groq/NIM if a key is set, else keyless
+      GROQ_API_KEY: "${GROQ_API_KEY:-}"
+      NVIDIA_API_KEY: "${NVIDIA_API_KEY:-}"
     depends_on:
       - qdrant
     restart: unless-stopped
