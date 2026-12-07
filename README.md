@@ -1,3 +1,5 @@
+![cover](docs/cover.png)
+
 # AskDocs
 
 **Ask natural-language questions about your documents and get accurate, source-cited answers.**
